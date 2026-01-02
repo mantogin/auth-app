@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: protected-rewrite-ingress
+  labels:
+    app: protected-rewrite-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    # Ссылка на внешний сервис аутентификации (внутри кластера)
+#    nginx.ingress.kubernetes.io/auth-url: "http://debug-headers.default.svc.cluster.local/headers"
+    nginx.ingress.kubernetes.io/auth-url: "http://load-balancer.default.svc.cluster.local/auth/authorize?uri=$request_uri"
+    nginx.ingress.kubernetes.io/auth-response-headers: "token"
+spec:
+  ingressClassName: "nginx"
+  rules:
+    - host: arch.homework
+      http:
+        paths:
+          - path: /mantogin-auth-app(/|$)(profile.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: load-balancer
+                port:
+                  number: 8000
